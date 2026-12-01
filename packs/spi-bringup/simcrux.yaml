@@ -10,7 +10,7 @@ version: "1"
 #
 # SIMCRUX is defined for these runs, which makes the testbench write its dump
 # to reference.vcd in the test's own scratch folder rather than to
-# fixtures/reference.vcd. A failing test keeps that dump, so "Debug in WaveCrux"
+# fixtures/reference.vcd. A failing test keeps that dump, so "Open in WaveCrux"
 # opens the failing run's waveform. Nothing here writes into the pack.
 #
 # Icarus Verilog (iverilog and vvp) must be installed.

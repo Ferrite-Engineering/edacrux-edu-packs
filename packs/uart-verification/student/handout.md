@@ -40,7 +40,7 @@ looked at what the transmitter actually did, only at a test's verdict.
 This is the cross-probe the pair is built for: from the failing `tx_0xFF`, go to
 the waveform of that transmission. Open the session (`reference.wavecrux`), it
 arranges `state`, `data`, `busy`, `tx` and the captured `rx`. (With WaveCrux
-running, select the `tx_0xFF` row in SimCrux and choose **Debug in WaveCrux** in
+running, select the `tx_0xFF` row in SimCrux and choose **Open in WaveCrux** in
 its **Details** panel to open that run's own waveform instead, without the
 arranged signals.)
 

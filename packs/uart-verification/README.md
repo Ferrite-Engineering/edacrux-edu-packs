@@ -26,7 +26,7 @@ from the identical run.
 Choose **File → Open Config…**, select `simcrux.yaml` in this folder, then choose
 **Tools → Run Regression** (or press F5). SimCrux runs the testbench with Icarus
 Verilog, which must be installed, and shows one row per byte. The failing
-`tx_0xFF` row keeps its run's waveform, so **Debug in WaveCrux** opens it.
+`tx_0xFF` row keeps its run's waveform, so **Open in WaveCrux** opens it.
 
 CI checks `simcrux.yaml` against SimCrux's loader rules and checks that it
 reads every verdict `fixtures/results.json` records; it does not run SimCrux.

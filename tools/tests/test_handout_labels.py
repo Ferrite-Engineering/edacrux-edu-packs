@@ -14,6 +14,9 @@ Two checks, both over the Markdown under packs/:
   KNOWN_MENU_PATHS. Each entry was taken from the open-core applications'
   English strings and menu layouts, and the product is recorded beside it. A new
   path therefore has to be looked up in the app before it can be added here.
+* Every cross-tool action written as **<Verb> in <Product>** must be one of
+  the labels in KNOWN_ACTION_LABELS, taken the same way from the source
+  product's English strings.
 * A list of phrases that earlier handouts used for controls that do not exist
   must not come back.
 
@@ -45,8 +48,18 @@ KNOWN_MENU_PATHS = {
     "Tools → Run Regression": "SimCrux",
 }
 
+# Cross-tool action label -> the product whose English strings it comes from.
+# A hand-off reads "Open in <Product>" in every product from 2.0 on.
+KNOWN_ACTION_LABELS = {
+    "Open in WaveCrux": "SimCrux",
+}
+
 # Wording earlier handouts used for controls the applications do not have.
 STALE_PHRASES = [
+    # SimCrux 1.x's hand-off labels, "Open in WaveCrux" / "Open in NetCrux"
+    # from 2.0 on.
+    "Debug in WaveCrux",
+    "Show in NetCrux",
     "Open Session…",
     "Open Cocotb Log…",
     "Add Decoder →",
@@ -70,6 +83,10 @@ STALE_COMMANDS = re.compile(
 
 MENU_PATH = re.compile(
     r"\*\*(File|Edit|View|Navigate|Search|Tools|Help) → ([^*]+?)\*\*"
+)
+
+ACTION_LABEL = re.compile(
+    r"\*\*([A-Z][a-z]+ in (?:WaveCrux|NetCrux|LintCrux|SimCrux))\*\*"
 )
 
 
@@ -103,6 +120,32 @@ class HandoutLabels(unittest.TestCase):
         text = "\n".join(_flat(p.read_text("utf-8")) for p in _markdown())
         unused = [p for p in KNOWN_MENU_PATHS if f"**{p}**" not in text]
         self.assertEqual(unused, [], "drop paths no handout uses any more")
+
+    def test_every_action_label_is_a_known_one(self) -> None:
+        unknown = []
+        for path in _markdown():
+            for label in ACTION_LABEL.findall(_flat(path.read_text("utf-8"))):
+                if label not in KNOWN_ACTION_LABELS:
+                    unknown.append(f"{path.relative_to(REPO)}: {label}")
+        self.assertEqual(
+            unknown,
+            [],
+            "action labels not in KNOWN_ACTION_LABELS; look each up in the "
+            "app's English strings before adding it",
+        )
+
+    def test_known_action_labels_are_all_in_use(self) -> None:
+        text = "\n".join(_flat(p.read_text("utf-8")) for p in _markdown())
+        unused = [a for a in KNOWN_ACTION_LABELS if f"**{a}**" not in text]
+        self.assertEqual(unused, [], "drop labels no handout uses any more")
+
+    def test_the_action_check_sees_the_old_labels(self) -> None:
+        planted = "choose **Debug in WaveCrux** or **Show in NetCrux**"
+        self.assertEqual(
+            [a for a in ACTION_LABEL.findall(planted)
+             if a not in KNOWN_ACTION_LABELS],
+            ["Debug in WaveCrux", "Show in NetCrux"],
+        )
 
     def test_stale_phrases_have_not_come_back(self) -> None:
         found = []
