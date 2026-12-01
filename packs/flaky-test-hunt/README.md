@@ -17,6 +17,17 @@ saturating adder, surfacing only on inputs that some random seeds generate.
 Runs the regression across eight seeds with Icarus Verilog and classifies each
 test — stable, failing, or flaky — into `fixtures/results.json`.
 
+## Open it in SimCrux
+
+Choose **File → Open Config…**, select `simcrux.yaml` in this folder, then choose
+**Tools → Run Regression** (or press F5). SimCrux runs the testbench with Icarus
+Verilog, which must be installed: one suite per test and one row per seed, each
+pinned to seeds 1 to 8 as `build.sh` runs them, so the red rows are the seeds
+`results.json` lists as failing.
+
+CI checks `simcrux.yaml` against SimCrux's loader rules and checks that it
+reads every verdict `fixtures/results.json` records; it does not run SimCrux.
+
 ## What is verified
 
 `fixtures/expected.json` asserts the two directed tests pass on every seed and

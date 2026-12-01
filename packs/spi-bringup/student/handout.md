@@ -1,7 +1,7 @@
 # Bringing up an SPI link: three tools, one bug
 
 **Tools:** SimCrux + WaveCrux + NetCrux · **Time:** ~2 hours
-**Files:** `src/spi_master.v`, `tb/tb_spi.v`
+**Files:** `src/spi_master.v`, `tb/tb_spi.v`, `simcrux.yaml`
 
 Bring-up is the moment a design first meets reality and reality wins. The link
 here *works*, clock toggles, data moves, the slave answers, and yet every byte
@@ -14,10 +14,12 @@ debugging lives, and no single tool closes it. You will use all three.
 ./build.sh
 ```
 
-- **The regression:** `fixtures/results.json` records the verdict of
-  each test. SimCrux loads a `simcrux.yaml` project (**File → Open
-  Config…**) rather than this file, and this pack does not include
-  one, so read `results.json` in any text editor.
+- **The regression:** in SimCrux, choose **File → Open Config…** and
+  select `simcrux.yaml` in this folder, then choose **Tools → Run
+  Regression** (or press F5). Each test appears as its own row on the
+  dashboard. SimCrux runs the testbench itself, so Icarus Verilog must be
+  installed. `fixtures/results.json` is the pack's own record of the same
+  run, which you can also read in any text editor.
 - **The waveform:** in WaveCrux, choose **File → Open File…** (**Cmd+O**
   on macOS, **Ctrl+O** elsewhere) and select `fixtures/reference.wavecrux`
   (or `fixtures/reference.vcd`).

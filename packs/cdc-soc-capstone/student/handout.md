@@ -31,10 +31,12 @@ Between them sits a synchronizer.
 - **Waveform:** in WaveCrux, choose **File → Open File…** (**Cmd+O** on
   macOS, **Ctrl+O** elsewhere) and select `fixtures/reference.wavecrux`
   (or `fixtures/reference.vcd`).
-- **Regression (green, and misleading):** `fixtures/results.json`
-  records the verdict of each test. SimCrux loads a `simcrux.yaml`
-  project (**File → Open Config…**) rather than this file, and this pack
-  does not include one, so read `results.json` in any text editor.
+- **Regression (green, and misleading):** in SimCrux, choose
+  **File → Open Config…** and select `simcrux.yaml` in this folder, then
+  choose **Tools → Run Regression** (or press F5). SimCrux runs the
+  testbench itself, so Icarus Verilog must be installed.
+  `fixtures/results.json` is the pack's own record of the same run, which
+  you can also read in any text editor.
 - **Lint (clean, and misleading):** in LintCrux, choose **File → Open
   Source Files…** and select the four files in `src/`. LintCrux runs
   Verilator on them (Verilator must be on your PATH).

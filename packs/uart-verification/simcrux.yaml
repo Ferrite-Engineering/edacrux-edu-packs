@@ -1,0 +1,50 @@
+version: "1"
+
+# The project SimCrux opens for this lab (File > Open Config...). Run it with
+# Tools > Run Regression (F5).
+#
+# tb/tb_uart.v sends three bytes in one simulation and prints one line per
+# byte: "RESULT <name> PASS" or "RESULT <name> FAIL ...". Each test below runs
+# that testbench and takes its verdict from its own line, so the dashboard
+# shows one row per byte, named as in fixtures/results.json.
+#
+# SIMCRUX is defined for these runs, which makes the testbench write its dump
+# to reference.vcd in the test's own scratch folder rather than to
+# fixtures/reference.vcd. A failing test keeps that dump, so "Debug in WaveCrux"
+# opens the failing run's waveform. Nothing here writes into the pack.
+#
+# Icarus Verilog (iverilog and vvp) must be installed.
+
+defaults:
+  simulator: icarus
+  waveform:
+    capture: on_failure
+    format: vcd
+
+suites:
+  uart_tx_regression:
+    description: Three bytes through the UART transmitter, captured and compared.
+    sources:
+      - src/uart_tx.v
+      - tb/tb_uart.v
+    defines:
+      SIMCRUX: "1"
+    tests:
+      - name: tx_0x55
+        top: tb_uart
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT tx_0x55 PASS$'
+          fail_pattern: '^RESULT tx_0x55 FAIL'
+      - name: tx_0xA3
+        top: tb_uart
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT tx_0xA3 PASS$'
+          fail_pattern: '^RESULT tx_0xA3 FAIL'
+      - name: tx_0xFF
+        top: tb_uart
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT tx_0xFF PASS$'
+          fail_pattern: '^RESULT tx_0xFF FAIL'

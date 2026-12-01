@@ -17,8 +17,18 @@ structure where the fix lives.
 ```
 
 One design and one testbench run produce all three fixtures: the Yosys netlist,
-the WaveCrux VCD, and the SimCrux results — so the failure, the waveform and the
-structure are the same bring-up seen three ways.
+the WaveCrux VCD, and the regression results (`fixtures/results.json`), so the
+failure, the waveform and the structure are the same bring-up seen three ways.
+
+## Open it in SimCrux
+
+Choose **File → Open Config…**, select `simcrux.yaml` in this folder, then choose
+**Tools → Run Regression** (or press F5). SimCrux runs the testbench with Icarus
+Verilog, which must be installed, and shows one row per transfer. Each failing
+row keeps its run's waveform, so **Debug in WaveCrux** opens it.
+
+CI checks `simcrux.yaml` against SimCrux's loader rules and checks that it
+reads every verdict `fixtures/results.json` records; it does not run SimCrux.
 
 ## What is verified — and what isn't
 

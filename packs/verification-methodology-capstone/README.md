@@ -19,6 +19,16 @@ Builds the baseline in every tool from one design: the Yosys netlist (NetCrux),
 the Verilator lint report (LintCrux), a four-test directed regression (SimCrux)
 and the waveform (WaveCrux).
 
+## Open it in SimCrux
+
+Choose **File → Open Config…**, select `simcrux.yaml` in this folder, then choose
+**Tools → Run Regression** (or press F5). SimCrux runs the testbench with Icarus
+Verilog, which must be installed, and shows the four directed checks. Students
+extend both the testbench and `simcrux.yaml` in Deliverable 3.
+
+CI checks `simcrux.yaml` against SimCrux's loader rules and checks that it
+reads every verdict `fixtures/results.json` records; it does not run SimCrux.
+
 ## What is verified
 
 The pack ships a real, consistent starting point, and CI verifies it: the

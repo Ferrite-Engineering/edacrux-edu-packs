@@ -1,6 +1,6 @@
 // A directed regression suite over alu4. Each check prints a machine-parseable
-// result line: "RESULT <test_name> <PASS|FAIL>". build.sh turns these into the
-// results.json a SimCrux dashboard would show.
+// result line: "RESULT <test_name> <PASS|FAIL>". build.sh turns these into
+// fixtures/results.json, and simcrux.yaml gives each line its own SimCrux test.
 module tb_alu;
   reg  [3:0] a, b;
   reg  [1:0] op;

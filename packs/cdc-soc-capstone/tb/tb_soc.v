@@ -11,7 +11,14 @@ module tb_soc;
   // path the student must analyse by hand.
   reg [7:0] first_cap; integer seen;
   initial begin
-    $dumpfile("fixtures/reference.vcd"); $dumpvars(0, tb_soc);
+    // build.sh writes the pack's fixture. SimCrux (simcrux.yaml) defines
+    // SIMCRUX and runs each test in its own folder, so the dump goes there.
+`ifdef SIMCRUX
+    $dumpfile("reference.vcd");
+`else
+    $dumpfile("fixtures/reference.vcd");
+`endif
+    $dumpvars(0, tb_soc);
     #20 rst_n=1;
     seen=0; first_cap=0;
     #400;

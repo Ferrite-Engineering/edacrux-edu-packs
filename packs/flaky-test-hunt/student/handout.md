@@ -1,6 +1,6 @@
 # Hunting a flaky test
 
-**Tool:** SimCrux · **Time:** ~60 minutes · **Files:** `src/sat_add.v`, `tb/tb_sat.v`
+**Tool:** SimCrux · **Time:** ~60 minutes · **Files:** `src/sat_add.v`, `tb/tb_sat.v`, `simcrux.yaml`
 
 A **flaky** test is one that passes sometimes and fails sometimes on the *same
 code*. It is the worst kind of failure because "run it again" makes it go away,
@@ -13,10 +13,16 @@ real cause, and the discipline for dealing with it.
 ./build.sh                       # run the suite across 8 seeds
 ```
 
-`fixtures/results.json` records the outcome of each test on each seed.
-SimCrux loads a `simcrux.yaml` project (**File → Open Config…**) rather
-than this file, and this pack does not include one, so read
-`results.json` in any text editor.
+`fixtures/results.json` records the outcome of each test on each seed,
+in a format you read in any text editor.
+
+To run the same seed grid in SimCrux (Icarus Verilog must be installed):
+
+1. Choose **File → Open Config…** and select `simcrux.yaml` in this folder.
+2. Choose **Tools → Run Regression** (or press F5).
+
+The project has one suite per test and one row per seed, each pinned to its
+seed: `random_stress/seed_3` is the `random_stress` check run with seed 3.
 
 The design is an 8-bit signed **saturating adder** (`src/sat_add.v`): results
 that overflow should clamp to +127 or −128.
@@ -25,7 +31,7 @@ that overflow should clamp to +127 or −128.
 
 The suite ran three tests across eight seeds. In `results.json`, each
 test lists the seeds it passed on (`pass_seeds`) and failed on
-(`fail_seeds`):
+(`fail_seeds`); in SimCrux, each suite shows its eight seeds as rows:
 
 - Which tests passed on **every** seed?
 - Which test passed on some seeds and failed on others?
@@ -50,7 +56,8 @@ generate. **This is cause two: a real bug.**
 
 A flaky failure you cannot reproduce, you cannot fix. Pin a failing seed:
 
-- From `fail_seeds`, note a seed where `random_stress` failed.
+- From `fail_seeds`, or the red `random_stress` rows, note a seed where
+  `random_stress` failed.
 - Run `./build.sh`, or `vvp build/sim.vvp +seed=<N>`, and confirm the failure
   is there every time for that seed. Deterministic reproduction is the difference
   between "flaky, ignore it" and "found it."

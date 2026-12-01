@@ -15,14 +15,26 @@ the dashboard, know what green means.
 ```
 
 Runs the testbench with Icarus Verilog and normalises the per-test outcomes into
-`fixtures/results.json` — the results a SimCrux dashboard renders.
+`fixtures/results.json`, the pack's own summary of the run, which you read in a
+text editor. SimCrux does not open that file; it runs the suite itself from
+`simcrux.yaml`.
+
+## Open it in SimCrux
+
+Choose **File → Open Config…**, select `simcrux.yaml` in this folder, then choose
+**Tools → Run Regression** (or press F5). SimCrux runs the testbench with Icarus
+Verilog, which must be installed, and shows one row per directed check, named as
+in `fixtures/results.json`.
+
+CI checks `simcrux.yaml` against SimCrux's loader rules and checks that it
+reads every verdict `fixtures/results.json` records; it does not run SimCrux.
 
 ## What is verified
 
 `fixtures/expected.json` asserts the suite has six tests, all passing, and that
 the named directed cases each pass — checked against the results the testbench
-actually produced. CI reruns the suite from source, so the dashboard can never
-disagree with the RTL beside it.
+actually produced. CI reruns the suite from source, so the recorded results can
+never disagree with the RTL beside it.
 
 ## Using this in a course
 

@@ -25,7 +25,14 @@ module tb_uart;
     end
   endtask
   initial begin
-    $dumpfile("fixtures/reference.vcd"); $dumpvars(0, tb_uart);
+    // build.sh writes the pack's fixture. SimCrux (simcrux.yaml) defines
+    // SIMCRUX and runs each test in its own folder, so the dump goes there.
+`ifdef SIMCRUX
+    $dumpfile("reference.vcd");
+`else
+    $dumpfile("fixtures/reference.vcd");
+`endif
+    $dumpvars(0, tb_uart);
     #20 rst_n=1; #40;
     check("tx_0x55", 8'h55, 8'h55);
     check("tx_0xA3", 8'hA3, 8'hA3);

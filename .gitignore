@@ -6,6 +6,11 @@ packs/*/build/
 # (runs/<tag>/). The committed runs are under fixtures/flow/ and are not this.
 packs/*/runs/
 
+# `simcrux simcrux.yaml --ci` streams its results beside the project file. A
+# run a student or a TA makes is not pack content; fixtures/results.json is.
+packs/*/results.ndjson
+packs/*/results.summary.json
+
 # macOS finder metadata — noise in a repo professors will clone.
 .DS_Store
 ._*

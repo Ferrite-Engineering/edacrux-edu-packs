@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run the ALU regression with Icarus and normalise the results into
-# fixtures/results.json — the per-test outcome list a SimCrux dashboard shows.
+# fixtures/results.json, the pack's own per-test outcome list. (SimCrux runs the
+# same testbench from simcrux.yaml; it does not read this file.)
 # The testbench prints "RESULT <name> <PASS|FAIL> ..."; we parse those.
 set -euo pipefail
 PACK_DIR="$(cd "$(dirname "$0")" && pwd)"

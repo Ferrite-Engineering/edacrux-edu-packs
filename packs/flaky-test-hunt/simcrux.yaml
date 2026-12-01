@@ -1,0 +1,74 @@
+version: "1"
+
+# The project SimCrux opens for this lab (File > Open Config...). Run it with
+# Tools > Run Regression (F5).
+#
+# tb/tb_sat.v runs three checks in one simulation and prints one line per
+# check: "RESULT <name> PASS" or "RESULT <name> FAIL ...". It reads its random
+# seed from the +seed=N plusarg, which is how SimCrux hands Icarus a test's
+# `seed:`.
+#
+# build.sh runs the testbench on seeds 1 to 8. This project does the same: one
+# suite per check, one test per seed, each test pinned to its seed and taking
+# its verdict from its own check's line. So random_stress/seed_3 is "the
+# random_stress check on seed 3", and the dashboard shows the seed grid that
+# fixtures/results.json records. Each seed is pinned with `seed:` rather than a
+# `seeds:` sweep so the same 24 rows appear in every edition of SimCrux.
+#
+# Icarus Verilog (iverilog and vvp) must be installed. SimCrux runs every test
+# in its own scratch folder, so nothing here writes into the pack.
+
+defaults:
+  simulator: icarus
+
+suites:
+  add_small:
+    description: Directed check, 10 + 20. Does not depend on the seed.
+    sources: [src/sat_add.v, tb/tb_sat.v]
+    pass_fail:
+      type: regex
+      pass_pattern: '^RESULT add_small PASS$'
+      fail_pattern: '^RESULT add_small FAIL'
+    tests:
+      - {name: seed_1, top: tb_sat, seed: 1}
+      - {name: seed_2, top: tb_sat, seed: 2}
+      - {name: seed_3, top: tb_sat, seed: 3}
+      - {name: seed_4, top: tb_sat, seed: 4}
+      - {name: seed_5, top: tb_sat, seed: 5}
+      - {name: seed_6, top: tb_sat, seed: 6}
+      - {name: seed_7, top: tb_sat, seed: 7}
+      - {name: seed_8, top: tb_sat, seed: 8}
+
+  pos_overflow_sat:
+    description: Directed check, 120 + 50 clamps to +127. Does not depend on the seed.
+    sources: [src/sat_add.v, tb/tb_sat.v]
+    pass_fail:
+      type: regex
+      pass_pattern: '^RESULT pos_overflow_sat PASS$'
+      fail_pattern: '^RESULT pos_overflow_sat FAIL'
+    tests:
+      - {name: seed_1, top: tb_sat, seed: 1}
+      - {name: seed_2, top: tb_sat, seed: 2}
+      - {name: seed_3, top: tb_sat, seed: 3}
+      - {name: seed_4, top: tb_sat, seed: 4}
+      - {name: seed_5, top: tb_sat, seed: 5}
+      - {name: seed_6, top: tb_sat, seed: 6}
+      - {name: seed_7, top: tb_sat, seed: 7}
+      - {name: seed_8, top: tb_sat, seed: 8}
+
+  random_stress:
+    description: Three random operand pairs drawn from the seed, checked against a reference model.
+    sources: [src/sat_add.v, tb/tb_sat.v]
+    pass_fail:
+      type: regex
+      pass_pattern: '^RESULT random_stress PASS$'
+      fail_pattern: '^RESULT random_stress FAIL'
+    tests:
+      - {name: seed_1, top: tb_sat, seed: 1}
+      - {name: seed_2, top: tb_sat, seed: 2}
+      - {name: seed_3, top: tb_sat, seed: 3}
+      - {name: seed_4, top: tb_sat, seed: 4}
+      - {name: seed_5, top: tb_sat, seed: 5}
+      - {name: seed_6, top: tb_sat, seed: 6}
+      - {name: seed_7, top: tb_sat, seed: 7}
+      - {name: seed_8, top: tb_sat, seed: 8}

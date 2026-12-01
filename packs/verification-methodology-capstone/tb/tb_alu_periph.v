@@ -16,7 +16,14 @@ module tb_alu_periph;
   endtask
 
   initial begin
-    $dumpfile("fixtures/reference.vcd"); $dumpvars(0, tb_alu_periph);
+    // build.sh writes the pack's fixture. SimCrux (simcrux.yaml) defines
+    // SIMCRUX and runs each test in its own folder, so the dump goes there.
+`ifdef SIMCRUX
+    $dumpfile("reference.vcd");
+`else
+    $dumpfile("fixtures/reference.vcd");
+`endif
+    $dumpvars(0, tb_alu_periph);
     #20 rst_n=1; #20;
     op_check("add", 8'd10, 8'd7, 8'd0, 8'd17);
     op_check("sub", 8'd20, 8'd6, 8'd1, 8'd14);

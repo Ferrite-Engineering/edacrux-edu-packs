@@ -1,6 +1,6 @@
 # Your first regression
 
-**Tool:** SimCrux · **Time:** ~45 minutes · **Files:** `src/alu4.v`, `tb/tb_alu.v`
+**Tool:** SimCrux · **Time:** ~45 minutes · **Files:** `src/alu4.v`, `tb/tb_alu.v`, `simcrux.yaml`
 
 Verification is a loop: run a suite of tests, look at what passed and what
 failed, fix the design or the test, run again. Before you can debug a *failing*
@@ -13,18 +13,24 @@ lab.
 ./build.sh                      # run the regression
 ```
 
-`fixtures/results.json` is the recorded result of that run. SimCrux loads
-a `simcrux.yaml` project (**File → Open Config…**) rather than this file,
-and this pack does not include one, so read `results.json` in any text
-editor.
+`fixtures/results.json` is the recorded result of that run, the pack's
+own summary, which you read in any text editor.
+
+To run the same suite in SimCrux (Icarus Verilog must be installed):
+
+1. Choose **File → Open Config…** and select `simcrux.yaml` in this folder.
+2. Choose **Tools → Run Regression** (or press F5). Each of the six checks
+   appears as its own row on the dashboard, named as in `results.json`.
+
+Every question below can be answered from either one.
 
 The design under test is a 4-function ALU (`src/alu4.v`): add, subtract, AND, OR.
 The suite (`tb/tb_alu.v`) is six directed tests.
 
 ## 1. Read the summary
 
-The `summary` block at the end of `results.json` holds the totals. Answer,
-just from it:
+The `summary` block at the end of `results.json` holds the totals; in
+SimCrux, count the rows and their statuses. Answer:
 
 - How many tests ran?
 - How many passed? How many failed?
@@ -46,7 +52,7 @@ one, say `add_carry`, and confirm you can see, in the RTL, why 15 + 1 should be
 
 ## 3. Read a single test
 
-In `results.json`, find the test named **`sub_zero`**.
+On the dashboard, or in `results.json`, find the test named **`sub_zero`**.
 
 - What is its outcome?
 - What was it checking? (Find it in the testbench.)
@@ -57,10 +63,12 @@ covers" is the everyday move of a verification engineer.
 ## 4. Make it fail: on purpose
 
 The best way to understand green is to break it. In `src/alu4.v`, change the
-subtract case (`op == 2'd1`) to `a + b`. Rebuild and reopen.
+subtract case (`op == 2'd1`) to `a + b`. Run `./build.sh` again, or choose
+**Tools → Run Regression** again in SimCrux, which recompiles the design
+for every run.
 
 - Which test(s) go red? Why exactly those and not the others?
-- Put the `-` back. Rebuild. All green again.
+- Put the `-` back. Run it again. All green again.
 
 This is the whole loop in miniature: a change, a red test that points straight at
 it, a fix, green.

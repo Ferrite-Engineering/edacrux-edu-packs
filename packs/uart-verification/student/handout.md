@@ -1,7 +1,7 @@
 # When the test is wrong: a UART verification loop
 
 **Tools:** SimCrux + WaveCrux · **Time:** ~90 minutes
-**Files:** `src/uart_tx.v`, `tb/tb_uart.v`
+**Files:** `src/uart_tx.v`, `tb/tb_uart.v`, `simcrux.yaml`
 
 A red test is not proof the design is broken. It is proof that the design and the
 *test* disagree, and either one can be wrong. This lab is a case where the test
@@ -14,10 +14,12 @@ that was already correct.
 ./build.sh
 ```
 
-- **The regression:** `fixtures/results.json` records the verdict of
-  each test. SimCrux loads a `simcrux.yaml` project (**File → Open
-  Config…**) rather than this file, and this pack does not include
-  one, so read `results.json` in any text editor.
+- **The regression:** in SimCrux, choose **File → Open Config…** and
+  select `simcrux.yaml` in this folder, then choose **Tools → Run
+  Regression** (or press F5). Each test appears as its own row on the
+  dashboard. SimCrux runs the testbench itself, so Icarus Verilog must be
+  installed. `fixtures/results.json` is the pack's own record of the same
+  run, which you can also read in any text editor.
 - **The waveform:** in WaveCrux, choose **File → Open File…** (**Cmd+O**
   on macOS, **Ctrl+O** elsewhere) and select `fixtures/reference.wavecrux`
   (or `fixtures/reference.vcd`).
@@ -27,7 +29,8 @@ each on the receive side.
 
 ## 1. The red bar (SimCrux)
 
-Open `fixtures/results.json`. Two tests pass; **`tx_0xFF` fails**.
+Run the regression in SimCrux (or read `fixtures/results.json`). Two tests
+pass; **`tx_0xFF` fails**.
 
 The reflex is "the transmitter is broken for 0xFF." Resist it. You have not
 looked at what the transmitter actually did, only at a test's verdict.
@@ -36,7 +39,10 @@ looked at what the transmitter actually did, only at a test's verdict.
 
 This is the cross-probe the pair is built for: from the failing `tx_0xFF`, go to
 the waveform of that transmission. Open the session (`reference.wavecrux`), it
-arranges `state`, `data`, `busy`, `tx` and the captured `rx`.
+arranges `state`, `data`, `busy`, `tx` and the captured `rx`. (With WaveCrux
+running, select the `tx_0xFF` row in SimCrux and choose **Debug in WaveCrux** in
+its **Details** panel to open that run's own waveform instead, without the
+arranged signals.)
 
 - Find the transmission of `0xFF`. Read the serial line **`tx`** bit by bit
   through the data phase: start bit (0), then eight data bits LSB-first, then the

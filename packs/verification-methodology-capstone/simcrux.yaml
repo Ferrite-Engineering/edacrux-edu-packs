@@ -1,0 +1,60 @@
+version: "1"
+
+# The project SimCrux opens for this capstone (File > Open Config...). Run it
+# with Tools > Run Regression (F5).
+#
+# tb/tb_alu_periph.v runs four directed checks in one simulation and prints one
+# line per check: "RESULT <name> PASS" or "RESULT <name> FAIL ...". Each test
+# below runs that testbench and takes its verdict from its own line, so the
+# dashboard shows one row per check, named as in fixtures/results.json. When
+# you extend the regression (Deliverable 3), add a check to the testbench and a
+# test here with the same name.
+#
+# SIMCRUX is defined for these runs, which makes the testbench write its dump
+# to reference.vcd in the test's own scratch folder rather than to
+# fixtures/reference.vcd. Nothing here writes into the pack.
+#
+# Icarus Verilog (iverilog and vvp) must be installed.
+
+defaults:
+  simulator: icarus
+  waveform:
+    capture: on_failure
+    format: vcd
+
+suites:
+  alu_periph_regression:
+    description: Four directed operations through the ALU peripheral's register interface.
+    sources:
+      - src/reg4.v
+      - src/alu8.v
+      - src/decoder.v
+      - src/alu_periph.v
+      - tb/tb_alu_periph.v
+    defines:
+      SIMCRUX: "1"
+    tests:
+      - name: add
+        top: tb_alu_periph
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT add PASS$'
+          fail_pattern: '^RESULT add FAIL'
+      - name: sub
+        top: tb_alu_periph
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT sub PASS$'
+          fail_pattern: '^RESULT sub FAIL'
+      - name: and
+        top: tb_alu_periph
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT and PASS$'
+          fail_pattern: '^RESULT and FAIL'
+      - name: or
+        top: tb_alu_periph
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT or PASS$'
+          fail_pattern: '^RESULT or FAIL'

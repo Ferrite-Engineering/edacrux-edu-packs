@@ -20,7 +20,14 @@ module tb_spi;
   endtask
 
   initial begin
-    $dumpfile("fixtures/reference.vcd"); $dumpvars(0, tb_spi);
+    // build.sh writes the pack's fixture. SimCrux (simcrux.yaml) defines
+    // SIMCRUX and runs each test in its own folder, so the dump goes there.
+`ifdef SIMCRUX
+    $dumpfile("reference.vcd");
+`else
+    $dumpfile("fixtures/reference.vcd");
+`endif
+    $dumpvars(0, tb_spi);
     #20 rst_n=1; #40;
     xfer("loopback_0x3C", 8'h3C);
     xfer("loopback_0xA5", 8'hA5);

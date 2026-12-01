@@ -30,6 +30,15 @@ Builds the baseline in each tool: netlist (NetCrux), lint report (LintCrux, no C
 findings by design), a green regression on the *safe* path (SimCrux), and the
 waveform (WaveCrux).
 
+## Open it in SimCrux
+
+Choose **File → Open Config…**, select `simcrux.yaml` in this folder, then choose
+**Tools → Run Regression** (or press F5). SimCrux runs the testbench with Icarus
+Verilog, which must be installed, and shows the two checks of the safe path.
+
+CI checks `simcrux.yaml` against SimCrux's loader rules and checks that it
+reads every verdict `fixtures/results.json` records; it does not run SimCrux.
+
 ## What is verified
 
 The structure (two domains and a two-flop synchronizer), the safe-path regression,

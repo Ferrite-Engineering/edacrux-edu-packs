@@ -23,10 +23,12 @@ to registers, read back the result.
   and select the four files in `src/`. LintCrux runs Verilator on them
   (Verilator must be on your PATH). `fixtures/lint.json` is the
   reference report; LintCrux does not open it directly.
-- **Directed regression (green baseline):** `fixtures/results.json`
-  records the verdict of each test. SimCrux loads a `simcrux.yaml`
-  project (**File → Open Config…**) rather than this file, and this pack
-  does not include one, so read `results.json` in any text editor.
+- **Directed regression (green baseline):** in SimCrux, choose
+  **File → Open Config…** and select `simcrux.yaml` in this folder, then
+  choose **Tools → Run Regression** (or press F5). SimCrux runs the
+  testbench itself, so Icarus Verilog must be installed.
+  `fixtures/results.json` is the pack's own record of the same run, which
+  you can also read in any text editor.
 - **Waveform:** in WaveCrux, choose **File → Open File…** (**Cmd+O** on
   macOS, **Ctrl+O** elsewhere) and select `fixtures/reference.vcd`.
 
@@ -51,6 +53,10 @@ it is one point per opcode. Extend the suite to argue the datapath actually work
 - Boundary operands (0, max, carry/borrow cases).
 - Each opcode against operands that would expose a wrong connection.
 - A back-to-back sequence that proves the registers hold independently.
+
+Add each new check to `tb/tb_alu_periph.v` the way the four existing ones
+are written, and a test with the same name to `simcrux.yaml`, then run the
+regression again.
 
 State, for each new test, *what it would catch that the baseline would not*.
 

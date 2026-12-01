@@ -42,6 +42,7 @@ KNOWN_MENU_PATHS = {
     "File → Open Netlist JSON…": "NetCrux",
     "File → Open Source Files…": "LintCrux",
     "File → Open Config…": "SimCrux",
+    "Tools → Run Regression": "SimCrux",
 }
 
 # Wording earlier handouts used for controls the applications do not have.

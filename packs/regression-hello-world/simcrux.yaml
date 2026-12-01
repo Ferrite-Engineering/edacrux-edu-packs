@@ -1,0 +1,59 @@
+version: "1"
+
+# The project SimCrux opens for this lab (File > Open Config...). Run it with
+# Tools > Run Regression (F5).
+#
+# tb/tb_alu.v runs all six directed checks in one simulation and prints one
+# line per check: "RESULT <name> PASS" or "RESULT <name> FAIL ...". Each test
+# below runs that testbench and takes its verdict from its own line, so the
+# dashboard shows one row per check, named as in fixtures/results.json.
+#
+# Icarus Verilog (iverilog and vvp) must be installed. SimCrux runs every test
+# in its own scratch folder, so nothing here writes into the pack.
+
+defaults:
+  simulator: icarus
+
+suites:
+  alu4_regression:
+    description: Six directed checks over the 4-function ALU.
+    sources:
+      - src/alu4.v
+      - tb/tb_alu.v
+    tests:
+      - name: add_basic
+        top: tb_alu
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT add_basic PASS$'
+          fail_pattern: '^RESULT add_basic FAIL'
+      - name: add_carry
+        top: tb_alu
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT add_carry PASS$'
+          fail_pattern: '^RESULT add_carry FAIL'
+      - name: sub_basic
+        top: tb_alu
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT sub_basic PASS$'
+          fail_pattern: '^RESULT sub_basic FAIL'
+      - name: and_basic
+        top: tb_alu
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT and_basic PASS$'
+          fail_pattern: '^RESULT and_basic FAIL'
+      - name: or_basic
+        top: tb_alu
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT or_basic PASS$'
+          fail_pattern: '^RESULT or_basic FAIL'
+      - name: sub_zero
+        top: tb_alu
+        pass_fail:
+          type: regex
+          pass_pattern: '^RESULT sub_zero PASS$'
+          fail_pattern: '^RESULT sub_zero FAIL'

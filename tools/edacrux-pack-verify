@@ -274,9 +274,10 @@ def verify_lintcrux_checkpoint(rep: LintReport, cp: dict, add) -> None:
 
 
 class TestResults:
-    """Normalised regression results — what a SimCrux dashboard renders.
-    Produced by a pack's build.sh from a real simulator run (e.g. iverilog),
-    so the contract is checked against outcomes the testbench actually reported."""
+    """Normalized regression results: the pack's own summary of a run, not a
+    file SimCrux reads (SimCrux runs the pack's simcrux.yaml). Produced by a
+    pack's build.sh from a real simulator run (e.g. iverilog), so the contract
+    is checked against outcomes the testbench actually reported."""
 
     def __init__(self, path: pathlib.Path):
         self.data = json.loads(path.read_text())
@@ -335,6 +336,433 @@ def verify_simcrux_checkpoint(res: TestResults, cp: dict, add) -> None:
             got = len(t.get("fail_seeds") or [])
             add(f"checkpoint {name}: {tn} fails on ≥{mf} seed(s)", got >= mf,
                 "" if got >= mf else f"fails on {got}")
+
+
+# ── SimCrux project (simcrux.yaml) ───────────────────────────────────────────
+#
+# Every SimCrux pack ships the project a student opens in SimCrux (File > Open
+# Config...): `simcrux.yaml` at the pack root. SimCrux refuses a project its
+# loader cannot read, and a refused project is a lab that stops at step one, so
+# the file is checked here against the loader's own rules: `version` is the
+# string "1"; there is at least one suite or `flow:` entry; every test has a
+# `name`, a `top` and a simulator; every source file exists in the pack and
+# declares the test's top module; every regex detector compiles. A regression
+# pack's project must also reach the verdicts build.sh recorded: for each test
+# in fixtures/results.json, some test's pass/fail detector must read that
+# test's "RESULT <name> PASS" line (and, for a seed grid, on every seed the
+# grid lists). Executing the project needs a simulator and SimCrux, which this
+# script does not use; it checks the file, not a run.
+#
+# The parser below reads the YAML subset the packs use (block maps and lists,
+# one-line flow lists and maps, quoted and plain scalars, comments) and refuses
+# anything else by line number, so a construct it cannot read fails rather than
+# being misread. It needs no third-party module.
+
+SIMCRUX_SIMULATORS = {"icarus", "verilator", "ghdl", "cocotb"}
+SIMCRUX_DETECTORS = {"exit_code", "string_match", "regex", "uvm_report",
+                     "cocotb", "golden_compare", "composite", "use"}
+SIMCRUX_FLOW_KINDS = {"librelane", "nextpnr"}
+
+
+class YamlSubsetError(ValueError):
+    def __init__(self, line: int, message: str):
+        super().__init__(f"line {line}: {message}")
+
+
+_YAML_INT = re.compile(r"^[-+]?[0-9]+$")
+_YAML_FLOAT = re.compile(r"^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$")
+
+
+def _yaml_strip_comment(text: str) -> str:
+    quote, i = None, 0
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            if ch == "'" == quote and text[i + 1:i + 2] == "'":
+                i += 1  # '' inside a single-quoted string is a quote
+            elif ch == "\\" and quote == '"':
+                i += 1
+            elif ch == quote:
+                quote = None
+        elif ch in "'\"" and (i == 0 or text[i - 1] in " \t[{,:"):
+            quote = ch
+        elif ch == "#" and (i == 0 or text[i - 1] in " \t"):
+            return text[:i].rstrip()
+        i += 1
+    return text.rstrip()
+
+
+def _yaml_split(text: str, sep: str) -> list[str]:
+    """Split at `sep` outside quotes."""
+    out, cur, quote = [], "", None
+    for ch in text:
+        if quote:
+            cur += ch
+            if ch == quote:
+                quote = None
+        elif ch in "'\"" and not cur.strip():  # a quote opens only an item
+            quote = ch
+            cur += ch
+        elif ch == sep:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    out.append(cur)
+    return out
+
+
+def _yaml_key_split(text: str):
+    """(key, rest) when `text` is `key: value` or `key:`, else None."""
+    quote = None
+    for i, ch in enumerate(text):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch in "'\"" and i == 0:
+            quote = ch
+        elif ch == ":" and (i + 1 == len(text) or text[i + 1] == " "):
+            return text[:i].strip(), text[i + 1:].strip()
+    return None
+
+
+def _yaml_scalar(text: str, line: int):
+    s = text.strip()
+    if not s:
+        return None
+    if s[0] in "&*!|>%@`":
+        raise YamlSubsetError(line, f"unsupported YAML ({s[0]!r}): use plain "
+                              "block maps, lists and scalars")
+    if s[0] == "'":
+        if len(s) < 2 or s[-1] != "'":
+            raise YamlSubsetError(line, "unterminated single-quoted string")
+        return s[1:-1].replace("''", "'")
+    if s[0] == '"':
+        if len(s) < 2 or s[-1] != '"':
+            raise YamlSubsetError(line, "unterminated double-quoted string")
+        body = s[1:-1]
+        if "\\" in body.replace("\\\\", "").replace('\\"', ""):
+            raise YamlSubsetError(line, "escape sequences other than \\\\ and "
+                                  "\\\" are not supported; use single quotes")
+        return body.replace('\\"', '"').replace("\\\\", "\\")
+    if s in ("null", "Null", "NULL", "~"):
+        return None
+    if s in ("true", "True", "TRUE"):
+        return True
+    if s in ("false", "False", "FALSE"):
+        return False
+    if _YAML_INT.match(s):
+        return int(s)
+    if _YAML_FLOAT.match(s):
+        return float(s)
+    return s
+
+
+def _yaml_inline(text: str, line: int):
+    s = text.strip()
+    if s.startswith("["):
+        if not s.endswith("]"):
+            raise YamlSubsetError(line, "a flow list must close on its line")
+        body = s[1:-1].strip()
+        items = _yaml_split(body, ",") if body else []
+        if any(x.strip()[:1] in ("[", "{") for x in items):
+            raise YamlSubsetError(line, "nested flow collections are not supported")
+        return [_yaml_scalar(x, line) for x in items]
+    if s.startswith("{"):
+        if not s.endswith("}"):
+            raise YamlSubsetError(line, "a flow map must close on its line")
+        body = s[1:-1].strip()
+        out = {}
+        for item in (_yaml_split(body, ",") if body else []):
+            kv = _yaml_key_split(item.strip())
+            if kv is None or kv[1][:1] in ("[", "{"):
+                raise YamlSubsetError(line, f"flow map item {item.strip()!r} is not "
+                                      "`key: scalar`")
+            key = _yaml_scalar(kv[0], line)
+            if key in out:
+                raise YamlSubsetError(line, f"duplicate key {key!r}")
+            out[key] = _yaml_scalar(kv[1], line)
+        return out
+    return _yaml_scalar(s, line)
+
+
+def parse_yaml_subset(text: str):
+    """Parse the YAML subset described above, or raise YamlSubsetError."""
+    lines = []  # (line number, indent, content)
+    for n, raw in enumerate(text.splitlines(), 1):
+        if raw.strip() in ("---", "...") and n > 1 and lines:
+            raise YamlSubsetError(n, "one document per file")
+        if raw.strip() == "---":
+            continue
+        content = _yaml_strip_comment(raw)
+        if not content.strip():
+            continue
+        lead = content[: len(content) - len(content.lstrip())]
+        if "\t" in lead:
+            raise YamlSubsetError(n, "tab in indentation")
+        lines.append([n, len(lead), content.strip()])
+    if not lines:
+        return None
+
+    def is_item(c: str) -> bool:
+        return c == "-" or c.startswith("- ")
+
+    def block(i: int, indent: int):
+        if is_item(lines[i][2]):
+            return seq(i, indent)
+        return mapping(i, indent)
+
+    def value_after(i: int, indent: int, rest: str, n: int):
+        """The value of `key:` or `- ` on line i-1 whose inline part is `rest`."""
+        if rest:
+            return _yaml_inline(rest, n), i
+        if i < len(lines) and (lines[i][1] > indent or
+                               (lines[i][1] == indent and is_item(lines[i][2]))):
+            return block(i, lines[i][1])
+        return None, i
+
+    def mapping(i: int, indent: int):
+        out = {}
+        while i < len(lines) and lines[i][1] == indent and not is_item(lines[i][2]):
+            n, _, content = lines[i]
+            kv = _yaml_key_split(content)
+            if kv is None:
+                raise YamlSubsetError(n, f"expected `key: value`, got {content!r}")
+            key = _yaml_scalar(kv[0], n)
+            if key in out:
+                raise YamlSubsetError(n, f"duplicate key {key!r}")
+            out[key], i = value_after(i + 1, indent, kv[1], n)
+        if i < len(lines) and lines[i][1] > indent:
+            raise YamlSubsetError(lines[i][0], "unexpected indent (multi-line "
+                                  "scalars are not supported)")
+        return out, i
+
+    def seq(i: int, indent: int):
+        out = []
+        while i < len(lines) and lines[i][1] == indent and is_item(lines[i][2]):
+            n, _, content = lines[i]
+            rest = content[1:].lstrip()
+            if rest and rest[0] not in "[{'\"" and _yaml_key_split(rest):
+                # `- key: value` opens a map whose keys sit at the item's column
+                col = indent + (len(content) - len(rest))
+                lines[i] = [n, col, rest]
+                item, i = mapping(i, col)
+                out.append(item)
+                continue
+            item, i = value_after(i + 1, indent, rest, n)
+            out.append(item)
+        if i < len(lines) and lines[i][1] > indent:
+            raise YamlSubsetError(lines[i][0], "unexpected indent")
+        return out, i
+
+    value, i = block(0, lines[0][1])
+    if i < len(lines):
+        raise YamlSubsetError(lines[i][0], "unexpected indent")
+    return value
+
+
+_MODULE_DECL = re.compile(r"^\s*(?:module|macromodule)\s+(?:automatic\s+)?(\w+)", re.M)
+
+
+def _simcrux_detectors(pf, where: str, add) -> list[dict]:
+    """Every detector in a pass_fail block (composites flattened), each checked
+    for a known type and, for regex, patterns that compile."""
+    if pf is None:
+        return []
+    if not isinstance(pf, dict):
+        add(f"simcrux.yaml: {where} pass_fail is a map", False, f"got {pf!r}")
+        return []
+    kind = pf.get("type")
+    if kind not in SIMCRUX_DETECTORS:
+        add(f"simcrux.yaml: {where} pass_fail type is one SimCrux has", False,
+            f"got {kind!r}")
+        return []
+    if kind == "composite":
+        out = []
+        for part in (pf.get("all_of") or []) + (pf.get("any_of") or []):
+            out += _simcrux_detectors(part, where, add)
+        return out
+    if kind == "regex":
+        for key in ("pass_pattern", "fail_pattern"):
+            pat = pf.get(key)
+            if pat is None:
+                continue
+            try:
+                re.compile(pat, re.M)
+            except (re.error, TypeError) as e:
+                add(f"simcrux.yaml: {where} {key} compiles", False, str(e))
+        if pf.get("pass_pattern") is None and pf.get("fail_pattern") is None:
+            add(f"simcrux.yaml: {where} regex detector has a pattern", False)
+    if kind == "string_match" and not (pf.get("pass_string") or pf.get("fail_string")):
+        add(f"simcrux.yaml: {where} string_match has a string", False)
+    return [pf]
+
+
+def _detector_reads(detectors: list[dict], line: str) -> bool:
+    """True when a detector would call `line` a pass: a regex whose pass
+    pattern matches it (and fail pattern does not), or a string_match whose
+    pass string it contains."""
+    for d in detectors:
+        if d.get("type") == "regex" and isinstance(d.get("pass_pattern"), str):
+            fail = d.get("fail_pattern")
+            try:
+                if (re.search(d["pass_pattern"], line, re.M)
+                        and not (isinstance(fail, str) and re.search(fail, line, re.M))):
+                    return True
+            except re.error:
+                continue  # reported where the detector is read
+        if d.get("type") == "string_match" and isinstance(d.get("pass_string"), str):
+            fail = d.get("fail_string")
+            if d["pass_string"] in line and not (fail and fail in line):
+                return True
+    return False
+
+
+def verify_simcrux_project(pack: pathlib.Path, results: "TestResults | None", add) -> None:
+    """Check the pack's simcrux.yaml against SimCrux's loader rules and, for a
+    regression pack, against the verdicts fixtures/results.json records."""
+    path = pack / "simcrux.yaml"
+    if not path.is_file():
+        add("simcrux.yaml present (the project SimCrux opens)", False, "missing")
+        return
+    add("simcrux.yaml present (the project SimCrux opens)", True)
+    try:
+        doc = parse_yaml_subset(path.read_text())
+    except YamlSubsetError as e:
+        add("simcrux.yaml parses", False, str(e))
+        return
+    if not isinstance(doc, dict):
+        add("simcrux.yaml root is a map", False, f"got {type(doc).__name__}")
+        return
+    add("simcrux.yaml parses", True)
+    add('simcrux.yaml version is the string "1"', doc.get("version") == "1",
+        f"got {doc.get('version')!r}")
+
+    # Each rule below reports only when it is broken; one summary line says
+    # they all held, so a 24-test project does not print a hundred lines.
+    broken = [0]
+
+    def check(name: str, ok: bool, detail: str = "") -> None:
+        if not ok:
+            broken[0] += 1
+            add(name, False, detail)
+
+    def file_in_pack(rel, what: str) -> pathlib.Path | None:
+        p = _contained(pack, rel) if isinstance(rel, str) else None
+        ok = p is not None and p.exists()
+        check(f"simcrux.yaml: {what} {rel} is in the pack", ok,
+              "missing or outside the pack")
+        return p if ok else None
+
+    defaults = doc.get("defaults") or {}
+    if not isinstance(defaults, dict):
+        check("simcrux.yaml: defaults is a map", False)
+        defaults = {}
+    suites = doc.get("suites") or {}
+    if not isinstance(suites, dict):
+        check("simcrux.yaml: suites is a map of suite name to suite", False)
+        suites = {}
+
+    # Every (test, effective detectors, seed) SimCrux would load.
+    loaded: list[tuple[str, list[dict], object]] = []
+    default_det = _simcrux_detectors(defaults.get("pass_fail"), "defaults", check)
+    for sname, suite in suites.items():
+        if not isinstance(suite, dict) or not isinstance(suite.get("tests"), list):
+            check(f"simcrux.yaml: suite {sname} declares a tests list", False)
+            continue
+        suite_det = _simcrux_detectors(suite.get("pass_fail"), f"suite {sname}", check)
+        suite_src = suite.get("sources") or []
+        defines = suite.get("defines")
+        if defines is not None and not (isinstance(defines, dict) and all(
+                isinstance(v, (str, int, float, bool)) for v in defines.values())):
+            check(f"simcrux.yaml: suite {sname} defines is a map of strings", False)
+        for t in suite["tests"]:
+            if not isinstance(t, dict):
+                check(f"simcrux.yaml: every test in suite {sname} is a map", False)
+                continue
+            name, top = t.get("name"), t.get("top")
+            tid = f"{sname}/{name}"
+            if not isinstance(name, str) or not isinstance(top, str):
+                check(f"simcrux.yaml: {tid} has a name and a top (strings)", False)
+                continue
+            sim = t.get("simulator") or suite.get("simulator") or defaults.get("simulator")
+            check(f"simcrux.yaml: {tid} runs on a SimCrux simulator",
+                  sim in SIMCRUX_SIMULATORS, f"got {sim!r}")
+            seed = t.get("seed")
+            if seed is not None and not (isinstance(seed, int) and not
+                                         isinstance(seed, bool) and seed >= 0):
+                check(f"simcrux.yaml: {tid} seed is a non-negative integer", False,
+                      f"got {seed!r}")
+            srcs = list(suite_src) + list(t.get("sources") or [])
+            if not srcs:
+                check(f"simcrux.yaml: {tid} has sources", False)
+            declared: set[str] = set()
+            for rel in srcs:
+                p = file_in_pack(rel, f"{tid} source")
+                if p is not None and p.is_file():
+                    declared |= set(_MODULE_DECL.findall(p.read_text(errors="replace")))
+            if srcs:
+                check(f"simcrux.yaml: {tid} top {top} is a module in its sources",
+                      top in declared)
+            det = (_simcrux_detectors(t.get("pass_fail"), tid, check)
+                   or suite_det or default_det)
+            loaded.append((tid, det, seed))
+
+    flow = doc.get("flow")
+    entries = []
+    if flow is not None:
+        if not isinstance(flow, dict):
+            check("simcrux.yaml: flow is a map", False)
+        else:
+            entries = flow.get("entries") or []
+            if not isinstance(entries, list):
+                check("simcrux.yaml: flow.entries is a list", False)
+                entries = []
+            for e in entries:
+                ok = (isinstance(e, dict) and isinstance(e.get("name"), str)
+                      and e.get("kind") in SIMCRUX_FLOW_KINDS)
+                label = e.get("name") if isinstance(e, dict) else repr(e)
+                check(f"simcrux.yaml: flow entry {label} has a name and a kind "
+                      "SimCrux runs", ok)
+                if not ok:
+                    continue
+                for rel in e.get("sources") or []:
+                    file_in_pack(rel, f"flow entry {e['name']} source")
+                if e.get("config") is not None:
+                    file_in_pack(e["config"], f"flow entry {e['name']} config")
+            ingest = flow.get("ingest") or []
+            check("simcrux.yaml: flow.ingest is a list", isinstance(ingest, list))
+            for rel in ingest if isinstance(ingest, list) else []:
+                file_in_pack(rel, "flow.ingest")
+
+    add(f"simcrux.yaml: {len(loaded)} test(s) and {len(entries)} flow entr"
+        f"{'y' if len(entries) == 1 else 'ies'} meet SimCrux's loader rules",
+        broken[0] == 0, f"{broken[0]} rule(s) broken, listed above" if broken[0] else "")
+    add("simcrux.yaml declares at least one suite or flow entry (SimCrux "
+        "refuses a project with neither)", bool(loaded) or bool(entries))
+
+    # A regression pack: the project must read every verdict build.sh recorded.
+    if results is None or not results.tests:
+        return
+    # A test counts as reading a verdict only when its detector reads that one
+    # test's line and no other's: a pattern like '^RESULT \w+ PASS' would turn
+    # the row green when any check passed.
+    grid = results.data.get("seeds")
+    names = [rt.get("name") for rt in results.tests]
+    reads = {tid: [n for n in names if _detector_reads(det, f"RESULT {n} PASS")]
+             for tid, det, _ in loaded}
+    for rt in results.tests:
+        name = rt.get("name")
+        line = f"RESULT {name} PASS"
+        readers = [(tid, seed) for tid, _, seed in loaded if reads[tid] == [name]]
+        if grid:
+            seeds = sorted(set(rt.get("pass_seeds") or []) | set(rt.get("fail_seeds") or []))
+            missing = [s for s in seeds if s not in {sd for _, sd in readers}]
+            add(f"simcrux.yaml runs {name} on every seed results.json lists",
+                not missing, f"no test reads {line!r} with seed {missing}" if missing else "")
+        else:
+            add(f"simcrux.yaml has a test that reads {name}'s verdict", bool(readers),
+                "" if readers else f"no pass/fail detector reads {line!r}")
 
 
 # ── SimCrux Flow state ───────────────────────────────────────────────────────
@@ -1117,6 +1545,10 @@ def verify_pack(pack: pathlib.Path) -> Result:
             loaders["simcrux"] = TestResults.empty()
     if "wavecrux" in all_tools and vcd is not None:
         loaders["wavecrux"] = vcd
+
+    # ── the project a student opens in SimCrux ───────────────────────────────
+    if "simcrux" in all_tools:
+        verify_simcrux_project(pack, loaders.get("simcrux"), r.add)
 
     def verify_simcrux(res, cp, add):
         verify_simcrux_checkpoint(res, cp, add)
