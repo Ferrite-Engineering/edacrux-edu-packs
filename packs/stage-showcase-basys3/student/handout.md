@@ -67,7 +67,8 @@ signals yourself:
 5. Continue. The cursor drives the entire ~3 µs simulation
    animation:
    - t = 500 ns: digit reads "1"
-   - t = 900 ns: SW1 and SW3 flip on as well; digit reads "3"
+   - t = 900 ns: SW0 and SW2 turn off and SW1 and SW3 turn on (LED1 and
+     LED3 now lit); digit reads "3"
    - t = 1200 ns: digit reads "4"
    - t = 1500 ns: digit reads "5"
    - t = 2700 ns: all four switches lit; digit reads "6"
