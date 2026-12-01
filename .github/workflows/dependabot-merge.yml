@@ -2,6 +2,12 @@
 # passed, so nobody has to merge them by hand. A pull request with a failed
 # check stays open and this job fails, which sends the failure notice. One with
 # no checks at all is also left for a person: nothing has tested it.
+#
+# A merge made with GITHUB_TOKEN starts no push workflow, so the merged tip
+# would have no verify.yml run. workflow_dispatch is the one event that token
+# may start, so the job dispatches verify.yml (this repository's CI) on main
+# after every merge (this needs `actions: write`). gitleaks.yml has no
+# workflow_dispatch and runs on its weekly schedule.
 name: Dependabot merge
 
 on:
@@ -12,7 +18,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: read
+  actions: write
   checks: read
   contents: write
   pull-requests: write
@@ -49,6 +55,11 @@ jobs:
               echo "#$n still has $pending check(s) running; a later run merges it"
             elif gh pr merge "$n" --squash --delete-branch || gh pr merge "$n" --merge --delete-branch; then
               echo "#$n merged"
+              # The merge started no CI run of its own; start one on the new tip.
+              if ! gh workflow run verify.yml --ref main; then
+                echo "::error::#$n merged but verify.yml could not be dispatched; run it by hand"
+                failed=1
+              fi
             else
               echo "::error::#$n could not be merged"
               failed=1
